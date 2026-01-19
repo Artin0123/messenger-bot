@@ -1,0 +1,36 @@
+name: Daily Discord Forum Post
+
+on:
+  schedule:
+    # GitHub Actions 使用 UTC 時間
+    # 台灣時間 (UTC+8) 00:01 = UTC 時間 前一天 16:01
+    - cron: '1 16 * * *'
+  workflow_dispatch: # 允許手動點擊按鈕測試
+
+jobs:
+  create-post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Daily Post to Discord
+        env:
+          # 在 GitHub Repo 的 Settings > Secrets and variables > Actions 中設定此變數
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          # 1. 設定時區並取得當前日期 (格式：YYYY/MM/DD)
+          TODAY=$(TZ='Asia/Taipei' date +'%Y/%m/%d')
+          
+          # 2. 準備 JSON 內容
+          # content: 貼文內容
+          # thread_name: 論壇貼文的標題 (這是關鍵！)
+          payload=$(cat <<EOF
+          {
+            "content": "歡迎來到今日貼文！",
+            "thread_name": "$TODAY"
+          }
+          EOF
+          )
+
+          # 3. 發送請求
+          curl -H "Content-Type: application/json" \
+               -d "$payload" \
+               "$DISCORD_WEBHOOK_URL"
